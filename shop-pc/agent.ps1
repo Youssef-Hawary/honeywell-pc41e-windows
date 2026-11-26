@@ -16,6 +16,16 @@ function Log($msg) {
     Add-Content -Path $Log -Value ("{0}  {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg)
 }
 
+$StatusFile = Join-Path $Dir 'status.json'
+$script:lastJob = ''; $script:lastErr = ''
+function Save-Status($connected, $printer) {
+    try {
+        @{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); connected = $connected; printer = $printer;
+           lastJob = $script:lastJob; lastError = $script:lastErr } |
+            ConvertTo-Json -Compress | Set-Content -Path $StatusFile -Encoding UTF8
+    } catch { }
+}
+
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -76,11 +86,15 @@ function Wait-Printed($jobId) {
 $headers = @{ Authorization = "Bearer $($Cfg.token)"; 'X-Agent-Name' = 'shop-pc' }
 Log "agent up -> $($Cfg.url) printer '$($Cfg.printer)'"
 $backoff = 3
+$pstate = 'starting'
 while ($true) {
     try {
-        $headers['X-Printer-State'] = Get-PrinterState
+        $pstate = Get-PrinterState
+        $headers['X-Printer-State'] = $pstate
         $r = Invoke-WebRequest -UseBasicParsing -Uri "$($Cfg.url)/api/next?wait=25&format=zpl" -Headers $headers -TimeoutSec 45
         $backoff = 3
+        $script:lastErr = ''
+        Save-Status $true $pstate
         if ($r.StatusCode -eq 200) {
             $id = @($r.Headers['X-Job-Id'])[0]
             $bytes = [byte[]]$r.Content
@@ -92,12 +106,16 @@ while ($true) {
                 $res = @($false, $_.Exception.Message)
             }
             Log "done $id ok=$($res[0]) $($res[1])"
+            $script:lastJob = "{0}  {1}" -f (Get-Date -Format 'HH:mm'), $(if ($res[0]) { 'printed' } else { "FAILED: $($res[1])" })
+            Save-Status $true $pstate
             $body = @{ ok = $res[0]; msg = $res[1] } | ConvertTo-Json -Compress
             Invoke-WebRequest -UseBasicParsing -Method Post -Uri "$($Cfg.url)/api/done/$id" -Headers $headers `
                 -ContentType 'application/json' -Body $body -TimeoutSec 30 | Out-Null
         }
     } catch {
         Log "error: $($_.Exception.Message)"
+        $script:lastErr = $_.Exception.Message
+        Save-Status $false $pstate
         Start-Sleep -Seconds $backoff
         $backoff = [Math]::Min($backoff * 2, 30)
     }

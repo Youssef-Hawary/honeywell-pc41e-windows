@@ -10,6 +10,10 @@ Unregister-ScheduledTask -TaskName 'Hawary Print Agent' -Confirm:$false -ErrorAc
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*HawaryPrint*agent.ps1*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Remove-Printer -Name 'Hawary Labels' -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\StartUp\Hawary Printer.bat') -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $env:PUBLIC 'Desktop\Hawary Printer.bat') -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*HawaryPrint*status.ps1*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Remove-Item (Join-Path $env:ProgramData 'HawaryPrint') -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Removed. This PC no longer prints website labels." -ForegroundColor Green
 Read-Host "Press Enter to close"

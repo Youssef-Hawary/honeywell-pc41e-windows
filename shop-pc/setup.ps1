@@ -89,8 +89,11 @@ try {
 Step "Install the print program"
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 Copy-Item (Join-Path $Here 'agent.ps1') (Join-Path $Dir 'agent.ps1') -Force
+Copy-Item (Join-Path $Here 'status.ps1') (Join-Path $Dir 'status.ps1') -Force
 @{ url = $url; token = $token; printer = $PrinterName } | ConvertTo-Json | Set-Content (Join-Path $Dir 'agent.json') -Encoding UTF8
-icacls $Dir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null   # key readable by admins only
+# folder: everyone can read the status/log (for the status window); the key file: admins only
+icacls $Dir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+icacls (Join-Path $Dir 'agent.json') /inheritance:r /grant:r 'SYSTEM:F' 'Administrators:F' | Out-Null
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
     -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Dir\agent.ps1`""
@@ -102,6 +105,13 @@ Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction Silent
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings | Out-Null
 Start-ScheduledTask -TaskName $TaskName
 Ok "starts by itself every time this PC turns on (no login needed)"
+
+# status window: opens at every login + a desktop shortcut to open it anytime
+$bat = "@echo off`r`nstart `"Hawary Printer`" powershell -NoProfile -ExecutionPolicy Bypass -File `"$Dir\status.ps1`"`r`n"
+$startup = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\StartUp\Hawary Printer.bat'
+$desktop = Join-Path $env:PUBLIC 'Desktop\Hawary Printer.bat'
+foreach ($f in @($startup, $desktop)) { [IO.File]::WriteAllText($f, $bat) }
+Ok "status window opens at login; 'Hawary Printer' shortcut is on the desktop"
 
 # 6. Never sleep while charging; closing the cover/keyboard does nothing
 Step "Power"
@@ -126,4 +136,5 @@ if ((Test-Path $log) -and -not (Select-String -Path $log -Pattern 'error' -Quiet
 Write-Host ""
 Write-Host "DONE. Keep this PC on the charger, on the shop Wi-Fi, with the printer plugged in." -ForegroundColor Green
 Write-Host "Labels sent on the print website now print here."
+Start-Process -FilePath $desktop
 Read-Host "Press Enter to close"

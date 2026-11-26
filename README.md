@@ -15,6 +15,7 @@ Use this on the PC that stays at the shop (IdeaPad Duet). It doesn't need the Ho
 6. Done. Keep the PC **on the charger**, on the **shop Wi-Fi**, with the printer **plugged in**.
 
 Labels you send on the print website now print at the shop. It starts by itself every time the PC turns on.
+A **Hawary Printer** window opens by itself when someone logs in. It shows if the website and printer are connected and the last labels printed. To open it anytime, double-click **Hawary Printer** on the desktop (or **OPEN PRINTER.bat**). Closing the window does not stop printing.
 To remove it: double-click **UNINSTALL.bat**.
 
 ---
