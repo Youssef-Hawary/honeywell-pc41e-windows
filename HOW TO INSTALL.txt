@@ -1,0 +1,24 @@
+Honeywell PC41E-D label printer — Windows setup (Bosta / Shopify 4x6 labels)
+============================================================================
+
+1. Plug the printer into the PC by USB and turn it on.
+   Don't let Windows "auto-install" a random driver — if it does, you can
+   remove it later in Settings > Printers.
+
+2. Run the driver installer in this folder (the Seagull / BarTender
+   "Honeywell" .exe). Click Yes when Windows asks for permission.
+   - Choose "Install printer drivers".
+   - Pick "USB" and select:  Honeywell PC41E-D (203 dpi) - DP
+   - Finish.
+
+3. Set the label size (important!):
+   Settings > Bluetooth & devices > Printers & scanners >
+   Honeywell PC41E-D > Printing preferences > Page Setup / Stock:
+   Width 4.00 in (101.6 mm), Height 6.00 in (152.4 mm).
+   Click OK.
+
+4. Print a test: open any Bosta or Shopify label PDF > Print >
+   choose "Honeywell PC41E-D" > Scale: "Fit" > Print.
+
+If labels come out shifted or across two labels: hold the printer's
+FEED button until it feeds a few labels (auto-calibration), then try again.
